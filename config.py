@@ -1,170 +1,79 @@
 """
-Gold Market Analysis Bot - Configuration
+Forex Signal Bot - Configuration
+All settings loaded from environment variables with safe defaults.
 """
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Telegram Bot Configuration
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "7126785106:AAGPye4l-B2z3JBSW-N4fHBlNpSNuWho0LA")
-
-# Gold Symbol
-GOLD_SYMBOL = "GC=F"  # Gold Futures on Yahoo Finance
-GOLD_SYMBOL_CFD = "XAUUSD=X"  # XAU/USD
-
-# Analysis Intervals
-INTERVALS = {
-    "1h": "1h",
-    "4h": "4h",  # Will be resampled from 1h
-    "1d": "1d",
-    "1w": "1wk",
-}
-
-# Technical Analysis Parameters
-RSI_PERIOD = 14
-RSI_OVERBOUGHT = 70
-RSI_OVERSOLD = 30
-
-MACD_FAST = 12
-MACD_SLOW = 26
-MACD_SIGNAL = 9
-
-BB_PERIOD = 20
-BB_STD = 2
-
-SMA_SHORT = 20
-SMA_MEDIUM = 50
-SMA_LONG = 200
-
-EMA_SHORT = 9
-EMA_MEDIUM = 21
-EMA_LONG = 55
-
-ATR_PERIOD = 14
-STOCH_K = 14
-STOCH_D = 3
-ADX_PERIOD = 14
-
-# Volume Analysis
-VOLUME_MA_PERIOD = 20
-
-# Fibonacci Levels
-FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0]
-
-# Analysis Schedule (minutes)
-ANALYSIS_INTERVAL_MINUTES = 60  # Run analysis every 60 minutes
-
-# Signal Strength Thresholds
-STRONG_SIGNAL_THRESHOLD = 7  # Out of 10
-MODERATE_SIGNAL_THRESHOLD = 5
+# ──────────────────────────────────────────────
+#  TELEGRAM
+# ──────────────────────────────────────────────
+BOT_TOKEN: str = os.getenv("BOT_TOKEN", "")
+CHAT_ID: str = os.getenv("CHAT_ID", "")
 
 # ──────────────────────────────────────────────
-#  TRADE TYPES CONFIGURATION
+#  ALLOWED FOREX PAIRS + METADATA
 # ──────────────────────────────────────────────
-TRADE_TYPES = {
-    "scalping": {
-        "name_ar": "سكالبنج ⚡",
-        "name_en": "Scalping",
-        "icon": "⚡",
-        "description_ar": "صفقات سريعة (دقائق) - أرباح صغيرة متكررة",
-        "timeframes": ["5m", "15m", "1h"],           # أطر زمنية قصيرة
-        "primary_tf": "15m",
-        "sl_multiplier": 0.5,                         # وقف خسارة ضيق (0.5x ATR)
-        "tp1_multiplier": 0.4,                        # أهداف قريبة
-        "tp2_multiplier": 0.8,
-        "tp3_multiplier": 1.2,
-        "rsi_period": 7,                              # RSI أسرع
-        "rsi_overbought": 75,
-        "rsi_oversold": 25,
-        "ema_fast": 5,
-        "ema_slow": 13,
-        "bb_period": 10,
-        "bb_std": 1.5,
-        "stoch_k": 5,
-        "stoch_d": 3,
-        "min_adx": 20,                               # يحتاج ترند أقل
-        "data_period": "5d",
-        "data_interval_main": "5m",
-    },
-    "day_trading": {
-        "name_ar": "تداول يومي 📊",
-        "name_en": "Day Trading",
-        "icon": "📊",
-        "description_ar": "صفقات خلال اليوم (ساعات) - أرباح متوسطة",
-        "timeframes": ["15m", "1h", "4h"],
-        "primary_tf": "1h",
-        "sl_multiplier": 1.5,
-        "tp1_multiplier": 1.0,
-        "tp2_multiplier": 2.0,
-        "tp3_multiplier": 3.0,
-        "rsi_period": 14,
-        "rsi_overbought": 70,
-        "rsi_oversold": 30,
-        "ema_fast": 9,
-        "ema_slow": 21,
-        "bb_period": 20,
-        "bb_std": 2,
-        "stoch_k": 14,
-        "stoch_d": 3,
-        "min_adx": 25,
-        "data_period": "30d",
-        "data_interval_main": "1h",
-    },
-    "swing": {
-        "name_ar": "سوينج 📈",
-        "name_en": "Swing Trading",
-        "icon": "📈",
-        "description_ar": "صفقات متوسطة المدى (أيام-أسابيع) - أرباح كبيرة",
-        "timeframes": ["4h", "1d", "1w"],
-        "primary_tf": "1d",
-        "sl_multiplier": 2.5,
-        "tp1_multiplier": 2.0,
-        "tp2_multiplier": 4.0,
-        "tp3_multiplier": 6.0,
-        "rsi_period": 14,
-        "rsi_overbought": 70,
-        "rsi_oversold": 30,
-        "ema_fast": 9,
-        "ema_slow": 21,
-        "bb_period": 20,
-        "bb_std": 2,
-        "stoch_k": 14,
-        "stoch_d": 3,
-        "min_adx": 25,
-        "data_period": "1y",
-        "data_interval_main": "1d",
-    },
-    "long_term": {
-        "name_ar": "طويل المدى 🏦",
-        "name_en": "Position/Long-Term",
-        "icon": "🏦",
-        "description_ar": "صفقات طويلة المدى (أسابيع-أشهر) - استثمار",
-        "timeframes": ["1d", "1w"],
-        "primary_tf": "1w",
-        "sl_multiplier": 4.0,
-        "tp1_multiplier": 3.0,
-        "tp2_multiplier": 6.0,
-        "tp3_multiplier": 10.0,
-        "rsi_period": 14,
-        "rsi_overbought": 70,
-        "rsi_oversold": 30,
-        "ema_fast": 9,
-        "ema_slow": 21,
-        "bb_period": 20,
-        "bb_std": 2,
-        "stoch_k": 14,
-        "stoch_d": 3,
-        "min_adx": 25,
-        "data_period": "2y",
-        "data_interval_main": "1wk",
-    },
+ALLOWED_PAIRS: tuple[str, ...] = (
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "AUDUSD",
+    "USDCAD",
+    "USDCHF",
+)
+
+PAIR_CONFIG: dict = {
+    "EURUSD": {"yahoo": "EURUSD=X", "pip": 0.00010, "decimals": 5, "spread_pips": 1.0},
+    "GBPUSD": {"yahoo": "GBPUSD=X", "pip": 0.00010, "decimals": 5, "spread_pips": 1.2},
+    "USDJPY": {"yahoo": "USDJPY=X", "pip": 0.010,   "decimals": 3, "spread_pips": 1.0},
+    "AUDUSD": {"yahoo": "AUDUSD=X", "pip": 0.00010, "decimals": 5, "spread_pips": 1.3},
+    "USDCAD": {"yahoo": "USDCAD=X", "pip": 0.00010, "decimals": 5, "spread_pips": 1.5},
+    "USDCHF": {"yahoo": "USDCHF=X", "pip": 0.00010, "decimals": 5, "spread_pips": 1.5},
 }
 
-# Default trade type
-DEFAULT_TRADE_TYPE = "day_trading"
+# ──────────────────────────────────────────────
+#  ANTI-DUPLICATION / RATE LIMITS
+# ──────────────────────────────────────────────
+MAX_SIGNALS_PER_DAY: int = int(os.getenv("MAX_SIGNALS_PER_DAY", "20"))
+PAIR_COOLDOWN_MINUTES: int = int(os.getenv("PAIR_COOLDOWN_MINUTES", "10"))
+DUPLICATE_WINDOW_MINUTES: int = int(os.getenv("DUPLICATE_WINDOW_MINUTES", "60"))
 
-# Chart Settings
-CHART_STYLE = "dark_background"
-CHART_DPI = 150
-CHART_FIGSIZE = (16, 12)
+# ──────────────────────────────────────────────
+#  DATABASE
+# ──────────────────────────────────────────────
+DATABASE_PATH: str = os.getenv("DATABASE_PATH", "signals.db")
+
+# ──────────────────────────────────────────────
+#  MARKET ANALYZER (Swing / Day-Trading)
+# ──────────────────────────────────────────────
+ANALYSIS_INTERVAL_MINUTES: int = int(os.getenv("ANALYSIS_INTERVAL_MINUTES", "30"))
+MIN_SIGNAL_SCORE: float = float(os.getenv("MIN_SIGNAL_SCORE", "6.5"))
+ATR_SL_MULTIPLIER: float = float(os.getenv("ATR_SL_MULTIPLIER", "1.5"))
+
+# ──────────────────────────────────────────────
+#  SCALPING MODULE
+# ──────────────────────────────────────────────
+SCALPING_ENABLED: bool = os.getenv("SCALPING_ENABLED", "true").lower() in ("1", "true", "yes")
+SCALPING_INTERVAL_MINUTES: int = int(os.getenv("SCALPING_INTERVAL_MINUTES", "5"))
+SCALPING_MIN_SCORE: float = float(os.getenv("SCALPING_MIN_SCORE", "7.0"))
+SCALPING_ATR_SL_MULT: float = float(os.getenv("SCALPING_ATR_SL_MULT", "0.8"))
+SCALPING_TP1_RR: float = float(os.getenv("SCALPING_TP1_RR", "0.8"))
+SCALPING_TP2_RR: float = float(os.getenv("SCALPING_TP2_RR", "1.5"))
+SCALPING_TP3_RR: float = float(os.getenv("SCALPING_TP3_RR", "2.5"))
+SCALPING_MAX_SL_PIPS: float = float(os.getenv("SCALPING_MAX_SL_PIPS", "15"))
+SCALPING_MIN_SL_PIPS: float = float(os.getenv("SCALPING_MIN_SL_PIPS", "5"))
+
+# ──────────────────────────────────────────────
+#  TRIGGER WATCHER  (event-driven core)
+# ──────────────────────────────────────────────
+TRIGGER_WATCHER_SECONDS: int = int(os.getenv("TRIGGER_WATCHER_SECONDS", "60"))
+TRIGGER_VOLUME_MULT: float = float(os.getenv("TRIGGER_VOLUME_MULT", "2.0"))
+
+# ──────────────────────────────────────────────
+#  LOGGING
+# ──────────────────────────────────────────────
+LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+LOG_FILE: str = os.getenv("LOG_FILE", "bot.log")

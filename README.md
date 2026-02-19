@@ -1,187 +1,170 @@
-# 🏆 Gold Market Analysis Telegram Bot
+# Forex Signal Bot
 
-بوت تلجرام لتحليل سوق الذهب (XAU/USD) بشكل شامل ودقيق مع إرسال التوصيات تلقائياً.
+Production-grade Telegram bot that sends clean Forex trading signals with deterministic deduplication, validation, and rate-limiting.
 
----
+## Supported Pairs
 
-## ✨ المميزات
+EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF
 
-| الميزة | الوصف |
-|--------|-------|
-| 📊 تحليل متعدد الأطر الزمنية | 1H, 4H, Daily |
-| 📈 RSI | مؤشر القوة النسبية |
-| 📉 MACD | تقارب/تباعد المتوسطات |
-| 📏 Bollinger Bands | نطاقات بولينجر |
-| 📐 Moving Averages | SMA 20/50/200 + EMA 9/21/55 |
-| 🔄 Stochastic | المذبذب العشوائي |
-| 💪 ADX | مؤشر الاتجاه المتوسط |
-| ☁️ Ichimoku Cloud | سحابة إيشيموكو |
-| 🌀 Fibonacci | مستويات فيبوناتشي |
-| 🔒 Support/Resistance | دعم ومقاومة + محاور |
-| 📊 Volume Analysis | تحليل الحجم والسيولة |
-| 📊 OBV | حجم التوازن |
-| 🕯️ Candlestick Patterns | أنماط الشموع اليابانية |
-| 🎯 Auto Signals | إشارات تلقائية مع SL/TP |
-| 📊 Charts | شارتات فنية احترافية |
-| 🔔 Scheduled Alerts | تنبيهات مجدولة كل ساعة |
+## Signal Format (Telegram Output)
 
----
-
-## 🚀 التشغيل على VPS مع Docker
-
-### المتطلبات
-- VPS مع Linux (Ubuntu 20.04+)
-- Docker و Docker Compose مثبتان
-
-### الخطوة 1: تثبيت Docker على VPS
-
-```bash
-# تحديث النظام
-sudo apt update && sudo apt upgrade -y
-
-# تثبيت Docker
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-
-# تثبيت Docker Compose
-sudo apt install docker-compose -y
-
-# إضافة المستخدم لمجموعة Docker
-sudo usermod -aG docker $USER
+```
+EURUSD | BUY
+Entry: 1.0845
+SL: 1.0815
+TP1: 1.0870
+TP2: 1.0890
+TP3: 1.0920
 ```
 
-### الخطوة 2: نقل الملفات إلى VPS
+No emojis. No timestamps. No commentary.
 
-```bash
-# من جهازك المحلي
-scp -r gold-bot/ user@YOUR_VPS_IP:/home/user/
+## Architecture
+
+```
+config.py            - env vars & constants
+parser.py            - parse & normalise raw signal data
+validator.py         - directional price-logic rules
+signal_id.py         - SHA-256 deterministic signal ID
+deduplication.py     - anti-dup / cooldown / daily cap
+storage.py           - SQLite persistence layer
+telegram_sender.py   - async Telegram Bot API sender
+main.py              - orchestration pipeline & CLI entry
+examples.py          - 10 demo signals
+tests/               - pytest unit tests
 ```
 
-أو باستخدام Git:
+## Database Schema (SQLite)
+
+```sql
+CREATE TABLE signals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    signal_id   TEXT    NOT NULL UNIQUE,   -- SIG-<16 hex chars>
+    pair        TEXT    NOT NULL,
+    direction   TEXT    NOT NULL,
+    entry       TEXT    NOT NULL,
+    sl          TEXT    NOT NULL,
+    tp1         TEXT    NOT NULL,
+    tp2         TEXT    NOT NULL,
+    tp3         TEXT    NOT NULL,
+    created_utc TEXT    NOT NULL,
+    sent        INTEGER NOT NULL DEFAULT 0
+);
+```
+
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `BOT_TOKEN` | *(required)* | Telegram bot token from @BotFather |
+| `CHAT_ID` | *(required)* | Target chat/channel ID |
+| `MAX_SIGNALS_PER_DAY` | 20 | Daily signal cap |
+| `PAIR_COOLDOWN_MINUTES` | 10 | Min minutes between signals for same pair |
+| `DUPLICATE_WINDOW_MINUTES` | 60 | Block same pair+dir+entry within N minutes |
+| `DATABASE_PATH` | signals.db | SQLite file path |
+| `LOG_LEVEL` | INFO | Python log level |
+
+## Local Run
+
 ```bash
-# على VPS
-git clone YOUR_REPO_URL
+# 1. Clone and enter project
 cd gold-bot
+
+# 2. Create virtual environment
+python -m venv venv
+source venv/bin/activate        # Linux/macOS
+venv\Scripts\activate           # Windows
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment
+cp .env.example .env
+# Edit .env and set BOT_TOKEN and CHAT_ID
+
+# 5. Run demo (processes 1 example signal)
+python main.py
+
+# 6. Run all 10 examples
+python examples.py
+
+# 7. Run tests
+python -m pytest tests/ -v
 ```
 
-### الخطوة 3: إعداد التوكن
+## VPS Deployment (Linux)
 
 ```bash
-cd gold-bot
+# 1. SSH into your VPS
+ssh user@your-vps-ip
 
-# تعديل ملف .env (التوكن مضاف مسبقاً)
-nano .env
+# 2. Install Python 3.11+
+sudo apt update && sudo apt install -y python3.11 python3.11-venv git
+
+# 3. Clone project
+git clone <your-repo-url> /opt/forex-bot
+cd /opt/forex-bot
+
+# 4. Setup
+python3.11 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+nano .env   # set BOT_TOKEN and CHAT_ID
+
+# 5. Run with systemd (create service file)
+sudo tee /etc/systemd/system/forex-bot.service > /dev/null <<EOF
+[Unit]
+Description=Forex Signal Bot
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/forex-bot
+ExecStart=/opt/forex-bot/venv/bin/python -u main.py
+Restart=always
+RestartSec=10
+EnvironmentFile=/opt/forex-bot/.env
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable forex-bot
+sudo systemctl start forex-bot
+
+# Check status
+sudo systemctl status forex-bot
+journalctl -u forex-bot -f
 ```
 
-### الخطوة 4: بناء وتشغيل البوت
+## Docker
 
 ```bash
-# بناء الصورة
-docker-compose build
+# 1. Configure
+cp .env.example .env
+# Edit .env with your BOT_TOKEN and CHAT_ID
 
-# تشغيل البوت
-docker-compose up -d
+# 2. Build & run
+docker compose up -d --build
 
-# التحقق من حالة البوت
-docker-compose logs -f
+# 3. Check logs
+docker compose logs -f
 
-# إيقاف البوت
-docker-compose down
-
-# إعادة تشغيل البوت
-docker-compose restart
+# 4. Stop
+docker compose down
 ```
 
----
-
-## 📌 أوامر البوت
-
-| الأمر | الوظيفة |
-|-------|---------|
-| `/start` | بدء البوت وعرض القائمة |
-| `/analyze` | تحليل شامل لسوق الذهب |
-| `/signal` | إشارة تداول سريعة |
-| `/chart` | شارت فني مع المؤشرات |
-| `/momentum` | تحليل الزخم بالتفصيل |
-| `/sr` | مستويات الدعم والمقاومة |
-| `/fib` | مستويات فيبوناتشي |
-| `/alerts_on` | تفعيل التنبيهات التلقائية |
-| `/alerts_off` | إيقاف التنبيهات |
-| `/status` | حالة البوت |
-| `/help` | المساعدة |
-
----
-
-## 📊 كيف يعمل التحليل
-
-### 1. جمع البيانات
-- يجلب بيانات الذهب من Yahoo Finance
-- يحلل أطر زمنية متعددة (1H, 4H, Daily)
-
-### 2. التحليل الفني
-- **RSI**: يكشف مناطق التشبع الشرائي (>70) والبيعي (<30)
-- **MACD**: يحدد تقاطعات الشراء والبيع
-- **Bollinger Bands**: يكشف التقلبات وفرص الاختراق
-- **Stochastic**: يؤكد مناطق التشبع
-- **ADX**: يقيس قوة الاتجاه
-- **Ichimoku**: يحدد الاتجاه العام والدعم/المقاومة الديناميكية
-- **Moving Averages**: تحديد الاتجاه عبر SMA وEMA
-
-### 3. تحليل السيولة والحجم
-- مقارنة الحجم الحالي بالمتوسط
-- كشف التباين بين السعر والحجم
-- تحليل OBV لتأكيد الاتجاه
-
-### 4. توليد الإشارة
-- نظام تسجيل من -10 إلى +10
-- حساب وقف الخسارة (SL) بناءً على ATR
-- 3 أهداف ربح (TP1, TP2, TP3)
-- تقييم قوة الإشارة والثقة
-
----
-
-## 🛠️ إدارة Docker
+## Tests
 
 ```bash
-# عرض السجلات
-docker-compose logs -f --tail=50
-
-# إعادة بناء وتشغيل
-docker-compose up -d --build
-
-# حالة الحاوية
-docker-compose ps
-
-# الدخول إلى الحاوية
-docker exec -it gold-analysis-bot bash
-
-# استخدام الموارد
-docker stats gold-analysis-bot
+python -m pytest tests/ -v
 ```
 
----
+## Security
 
-## ⚠️ تنبيه مهم
-
-> هذا البوت مصمم للأغراض التعليمية والتحليلية فقط.
-> التداول في الأسواق المالية ينطوي على مخاطر عالية.
-> لا تتداول بأموال لا يمكنك تحمل خسارتها.
-> قم دائماً بإدارة المخاطر بشكل صحيح.
-
----
-
-## 📁 هيكل المشروع
-
-```
-gold-bot/
-├── bot.py                 # البوت الرئيسي + أوامر Telegram
-├── market_analyzer.py     # محرك التحليل الفني الشامل
-├── chart_generator.py     # مولد الشارتات الفنية
-├── config.py              # الإعدادات والثوابت
-├── requirements.txt       # المكتبات المطلوبة
-├── Dockerfile             # بناء صورة Docker
-├── docker-compose.yml     # تشغيل Docker Compose
-├── .env                   # التوكن والمتغيرات
-├── .dockerignore          # ملفات مستثناة من Docker
-└── .gitignore             # ملفات مستثناة من Git
-```
+- BOT_TOKEN is never logged or printed
+- All secrets via environment variables only
+- No financial guarantees or leverage advice
